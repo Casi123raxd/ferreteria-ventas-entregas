@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ferretería Sucre — Sistema de Ventas y Entregas</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra superior fija con marca, stepper animado de 3 pasos y acceso discreto a historial/stock -->
+    <header class="topbar" role="banner">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">Ferretería Sucre</span>
+            <span class="brand-subtitle">Ventas y Entregas &middot; Bolivia (Bs)</span>
+          </div>
+        </div>
+
+        <nav class="stepper" aria-label="Progreso de la venta">
+          <ol class="stepper-list">
+            <li class="stepper-item">
+              <button type="button" class="stepper-btn is-active" id="step-btn-1" data-step="1" aria-current="step">
+                <span class="step-num" aria-hidden="true">
+                  <span class="step-num-text">1</span>
+                  <svg class="step-check-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                </span>
+                <span class="step-label">Venta y Existencias</span>
+              </button>
+            </li>
+            <li class="stepper-connector" aria-hidden="true">
+              <span class="stepper-connector-fill"></span>
+            </li>
+            <li class="stepper-item">
+              <button type="button" class="stepper-btn" id="step-btn-2" data-step="2" disabled>
+                <span class="step-num" aria-hidden="true">
+                  <span class="step-num-text">2</span>
+                  <svg class="step-check-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                </span>
+                <span class="step-label">Pago en Caja</span>
+              </button>
+            </li>
+            <li class="stepper-connector" aria-hidden="true">
+              <span class="stepper-connector-fill"></span>
+            </li>
+            <li class="stepper-item">
+              <button type="button" class="stepper-btn" id="step-btn-3" data-step="3" disabled>
+                <span class="step-num" aria-hidden="true">
+                  <span class="step-num-text">3</span>
+                  <svg class="step-check-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                </span>
+                <span class="step-label">Depósito y Entrega</span>
+              </button>
+            </li>
+          </ol>
+        </nav>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn-utility" id="btn-open-history" aria-haspopup="dialog" aria-controls="history-modal">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 8v4l3 3"/>
+              <circle cx="12" cy="12" r="9"/>
+            </svg>
+            <span>Historial y Stock</span>
+            <span class="utility-badge" id="history-count-badge">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Notificaciones flotantes (Toasts) -->
+    <div id="status-banner-region" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+    <main class="app-main" id="main-content">
+      <!-- =========================================================
+           PANTALLA 1: REGISTRO DE NOTA DE VENTA (ROL: VENDEDOR)
+           ========================================================= -->
+      <section id="screen-1" class="screen is-active" aria-labelledby="screen-1-title">
+        <div class="screen-header">
+          <div>
+            <span class="role-badge">Rol: Vendedor</span>
+            <h1 id="screen-1-title" class="screen-title">Registro de Nota de Venta</h1>
+          </div>
+          <p class="screen-subtitle">Seleccione productos por unidad, verifique existencias e ingrese el nombre del cliente.</p>
+        </div>
+
+        <div class="grid-2col grid-screen-1">
+          <!-- Columna izquierda: Datos del cliente y catálogo -->
+          <div class="col-primary">
+            <div class="card card-customer">
+              <div class="form-group">
+                <label for="customer-name" class="form-label">
+                  Nombre del cliente <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <div class="input-with-icon">
+                  <svg class="input-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                  </svg>
+                  <input
+                    type="text"
+                    id="customer-name"
+                    class="form-input"
+                    placeholder="Ej. Carlos Mendoza Quispe"
+                    maxlength="80"
+                    autocomplete="off"
+                    required
+                  >
+                </div>
+                <p id="customer-error" class="field-hint field-error" role="alert" hidden>
+                  Ingrese el nombre del cliente para poder generar la nota de venta.
+                </p>
+              </div>
+            </div>
+
+            <div class="card card-catalog">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title">Catálogo de Productos</h2>
+                  <p class="card-meta">Venta por unidad &mdash; Precios en bolivianos (Bs)</p>
+                </div>
+                <div class="search-box">
+                  <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                  </svg>
+                  <input
+                    type="search"
+                    id="product-search"
+                    class="search-input"
+                    placeholder="Buscar herramienta o código..."
+                    aria-label="Buscar producto en el catálogo"
+                  >
+                </div>
+              </div>
+
+              <!-- Filtros rápidos tipo píldora -->
+              <div class="filter-pills" id="catalog-filter-pills" role="group" aria-label="Filtrar catálogo por categoría">
+                <button type="button" class="filter-pill is-active" data-filter="all" aria-pressed="true">Todos</button>
+                <button type="button" class="filter-pill" data-filter="manual" aria-pressed="false">Herramientas manuales</button>
+                <button type="button" class="filter-pill" data-filter="medicion-seguridad" aria-pressed="false">Medición y seguridad</button>
+                <button type="button" class="filter-pill" data-filter="pintura-corte" aria-pressed="false">Pintura y corte</button>
+              </div>
+
+              <div id="catalog-feedback" class="inline-alert inline-alert-warning" role="alert" hidden></div>
+
+              <div id="catalog-list" class="catalog-grid" role="list">
+                <!-- Renderizado dinámicamente por app.js -->
+              </div>
+
+              <div id="catalog-empty" class="empty-state" hidden>
+                <p>No se encontraron productos que coincidan con su búsqueda o filtro.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna derecha: Nota de venta en vivo -->
+          <aside class="col-secondary" aria-label="Resumen de nota de venta">
+            <div class="card card-sticky card-note">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title">Nota de Venta</h2>
+                  <p class="card-meta" id="note-draft-label">Borrador actual</p>
+                </div>
+                <button type="button" class="btn-text-danger" id="btn-clear-note" hidden>
+                  Vaciar lista
+                </button>
+              </div>
+
+              <div class="note-customer-preview">
+                <span class="meta-label">Cliente:</span>
+                <strong id="note-customer-preview-name" class="meta-value is-muted">Sin especificar</strong>
+              </div>
+
+              <div id="note-items-container" class="note-items-list">
+                <!-- Renderizado dinámicamente -->
+              </div>
+
+              <div id="note-empty-state" class="empty-note">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+                <p>Agregue artículos del catálogo para armar la nota de venta.</p>
+              </div>
+
+              <div class="note-totals">
+                <div class="total-row">
+                  <span>Artículos totales</span>
+                  <strong id="note-total-units" class="metric-value">0 unid.</strong>
+                </div>
+                <div class="total-row total-row-grand">
+                  <span>Precio Total</span>
+                  <strong id="note-grand-total" class="metric-value">Bs 0.00</strong>
+                </div>
+              </div>
+
+              <p id="screen-1-validation-hint" class="action-hint">
+                Complete el nombre del cliente y agregue al menos un artículo para continuar.
+              </p>
+
+              <button type="button" id="btn-generate-note" class="btn btn-primary btn-block" disabled>
+                <span>Generar Nota de Venta y pasar a Caja</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"/>
+                  <polyline points="12 5 19 12 12 19"/>
+                </svg>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           PANTALLA 2: COBRO Y COMPROBANTE (ROL: CAJERA)
+           ========================================================= -->
+      <section id="screen-2" class="screen" aria-labelledby="screen-2-title" hidden>
+        <div class="screen-header">
+          <div>
+            <span class="role-badge">Rol: Cajera</span>
+            <h1 id="screen-2-title" class="screen-title">Cobro y Emisión de Comprobante</h1>
+          </div>
+          <p class="screen-subtitle">Verifique el detalle de la nota de venta, registre el pago en efectivo y emita el comprobante a depósito.</p>
+        </div>
+
+        <div class="grid-2col grid-screen-2">
+          <!-- Columna izquierda: Ticket / Boleta profesional de la nota generada -->
+          <div class="col-primary">
+            <div class="card ticket-card">
+              <div class="ticket-brand-banner">
+                <div class="ticket-store-info">
+                  <span class="ticket-store-name">FERRETERÍA SUCRE S.R.L.</span>
+                  <span class="ticket-store-loc">Casa Matriz &middot; Sucre, Bolivia</span>
+                </div>
+                <div id="cashier-ticket-stamp" class="ticket-stamp is-pending">POR COBRAR</div>
+              </div>
+
+              <hr class="ticket-divider">
+
+              <div class="receipt-header-bar">
+                <div>
+                  <span class="meta-label">N° de Venta</span>
+                  <div id="cashier-sale-number" class="sale-code mono-code">VTA-0001</div>
+                </div>
+                <span id="cashier-status-pill" class="status-pill status-pill-pending">Pendiente de cobro</span>
+              </div>
+
+              <div class="info-grid">
+                <div class="info-cell">
+                  <span class="meta-label">Cliente</span>
+                  <strong id="cashier-customer-name" class="info-value">-</strong>
+                </div>
+                <div class="info-cell">
+                  <span class="meta-label">Modalidad</span>
+                  <strong class="info-value">Pago al contado (Bs)</strong>
+                </div>
+              </div>
+
+              <hr class="ticket-divider">
+
+              <h2 class="section-subheading">Detalle de artículos por unidad</h2>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Producto</th>
+                      <th class="text-center">Cant.</th>
+                      <th class="text-right">P. Unit.</th>
+                      <th class="text-right">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cashier-items-tbody">
+                    <!-- Renderizado por app.js -->
+                  </tbody>
+                </table>
+              </div>
+
+              <hr class="ticket-divider">
+
+              <div class="summary-total-box">
+                <span>Total a pagar</span>
+                <strong id="cashier-total-amount" class="mono-code">Bs 0.00</strong>
+              </div>
+
+              <div class="card-footer-actions">
+                <button type="button" id="btn-back-to-sale" class="btn btn-secondary">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="19" y1="12" x2="5" y2="12"/>
+                    <polyline points="12 19 5 12 12 5"/>
+                  </svg>
+                  <span>Volver a Venta</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna derecha: Regla de negocio, monto en efectivo y confirmación -->
+          <div class="col-secondary">
+            <div class="card">
+              <div class="business-rule-banner" role="note">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="8" x2="12" y2="12"/>
+                  <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <div>
+                  <strong>Política de Caja</strong>
+                  <p>Pago al contado únicamente. No se admiten créditos ni devoluciones.</p>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="cash-received" class="form-label">
+                  Monto recibido en efectivo (Bs) <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <div class="input-currency-wrap">
+                  <span class="currency-prefix">Bs</span>
+                  <input
+                    type="number"
+                    id="cash-received"
+                    class="form-input form-input-lg"
+                    placeholder="0.00"
+                    min="0"
+                    step="0.50"
+                    inputmode="decimal"
+                  >
+                </div>
+
+                <!-- Botones de efectivo rápido en Caja -->
+                <div class="quick-cash-row" role="group" aria-label="Atajos de monto en efectivo">
+                  <button type="button" id="btn-exact-amount" class="btn-chip btn-chip-accent">Monto exacto</button>
+                  <button type="button" class="btn-chip js-quick-cash" data-add-cash="10">+10 Bs</button>
+                  <button type="button" class="btn-chip js-quick-cash" data-add-cash="20">+20 Bs</button>
+                  <button type="button" class="btn-chip js-quick-cash" data-add-cash="50">+50 Bs</button>
+                  <button type="button" class="btn-chip js-quick-cash" data-add-cash="100">+100 Bs</button>
+                </div>
+              </div>
+
+              <div id="change-display" class="change-box is-neutral" aria-live="polite">
+                <span class="change-label">Cambio a devolver</span>
+                <strong id="change-amount" class="change-value mono-code">Bs 0.00</strong>
+                <span id="change-helper" class="change-helper">Ingrese el efectivo recibido del cliente.</span>
+              </div>
+
+              <label class="checkbox-card" for="confirm-purchase-check">
+                <input type="checkbox" id="confirm-purchase-check" class="checkbox-input">
+                <span class="checkbox-custom" aria-hidden="true"></span>
+                <span class="checkbox-text">
+                  <strong>El cliente confirma la compra</strong>
+                  <small>Verificado bajo modalidad de pago al contado sin devoluciones.</small>
+                </span>
+              </label>
+
+              <p id="screen-2-validation-hint" class="action-hint">
+                Ingrese un monto mayor o igual al total y marque la confirmación del cliente.
+              </p>
+
+              <button type="button" id="btn-register-payment" class="btn btn-primary btn-block" disabled>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span>Registrar Pago y emitir comprobante a Depósito</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Overlay breve de comprobante emitido con sello animado PAGADO -->
+        <div id="receipt-issued-overlay" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="receipt-issued-title" hidden>
+          <div class="modal-card modal-card-sm receipt-flash-card">
+            <div class="receipt-stamp-wrap">
+              <div class="success-icon-circle is-animated" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline class="check-draw-path" points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="ticket-stamp is-paid is-stamping">PAGADO</div>
+            </div>
+            <h2 id="receipt-issued-title" class="modal-title">Comprobante Emitido</h2>
+            <p class="modal-subtitle">Pago al contado registrado correctamente. Enviando orden a Depósito...</p>
+            <div class="receipt-mini-summary">
+              <div><span>N° Venta:</span> <strong id="overlay-sale-num" class="mono-code">VTA-0001</strong></div>
+              <div><span>Total Pagado:</span> <strong id="overlay-total" class="mono-code">Bs 0.00</strong></div>
+              <div><span>Cambio:</span> <strong id="overlay-change" class="mono-code">Bs 0.00</strong></div>
+            </div>
+            <button type="button" id="btn-proceed-warehouse" class="btn btn-primary btn-block">
+              Ir a Depósito ahora
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           PANTALLA 3: PREPARACIÓN Y ENTREGA (ROL: ENCARGADO DE DEPÓSITO)
+           ========================================================= -->
+      <section id="screen-3" class="screen" aria-labelledby="screen-3-title" hidden>
+        <!-- Vista 3A: Preparación y checklist -->
+        <div id="delivery-prep-view">
+          <div class="screen-header">
+            <div>
+              <span class="role-badge">Rol: Encargado de depósito</span>
+              <h1 id="screen-3-title" class="screen-title">Preparación y Entrega de Mercadería</h1>
+            </div>
+            <p class="screen-subtitle">Verifique cada artículo preparado en el listado y confirme la recepción conforme del cliente.</p>
+          </div>
+
+          <div class="grid-2col grid-screen-3">
+            <!-- Columna izquierda: Ticket pagado y checklist -->
+            <div class="col-primary">
+              <div class="card ticket-card">
+                <div class="ticket-brand-banner">
+                  <div class="ticket-store-info">
+                    <span class="ticket-store-name">FERRETERÍA SUCRE S.R.L.</span>
+                    <span class="ticket-store-loc">Orden de Despacho &middot; Depósito Central</span>
+                  </div>
+                  <div class="ticket-stamp is-paid is-stamping">PAGADO</div>
+                </div>
+
+                <hr class="ticket-divider">
+
+                <div class="receipt-header-bar">
+                  <div>
+                    <span class="meta-label">Comprobante Pagado</span>
+                    <div id="warehouse-sale-number" class="sale-code mono-code">VTA-0001</div>
+                  </div>
+                  <span class="status-pill status-pill-paid">Pagado en Caja</span>
+                </div>
+
+                <div class="info-grid">
+                  <div class="info-cell">
+                    <span class="meta-label">Cliente a entregar</span>
+                    <strong id="warehouse-customer-name" class="info-value">-</strong>
+                  </div>
+                  <div class="info-cell">
+                    <span class="meta-label">Progreso de preparación</span>
+                    <strong id="warehouse-prep-progress" class="info-value">Preparado: 0 de 0 artículos</strong>
+                  </div>
+                </div>
+
+                <div class="progress-track" aria-hidden="true">
+                  <div id="warehouse-progress-bar" class="progress-fill" style="width: 0%"></div>
+                </div>
+
+                <hr class="ticket-divider">
+
+                <h2 class="section-subheading">Lista de alistamiento (marque cada artículo preparado)</h2>
+                <div id="warehouse-checklist" class="checklist-container">
+                  <!-- Renderizado por app.js -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Columna derecha: Confirmación de entrega y salida de stock -->
+            <div class="col-secondary">
+              <div class="card">
+                <h2 class="card-title">Confirmación de Salida</h2>
+                <p class="card-meta">El descuento de existencias se ejecutará al confirmar la entrega completa.</p>
+
+                <div class="delivery-summary-stats">
+                  <div class="stat-row">
+                    <span>Artículos preparados</span>
+                    <strong id="summary-prepared-count">0 / 0</strong>
+                  </div>
+                  <div class="stat-row">
+                    <span>Total unidades a despachar</span>
+                    <strong id="summary-total-dispatch-units">0 unid.</strong>
+                  </div>
+                  <div class="stat-row">
+                    <span>Total comprobante</span>
+                    <strong id="summary-paid-total" class="mono-code">Bs 0.00</strong>
+                  </div>
+                </div>
+
+                <label class="checkbox-card" for="confirm-delivery-check">
+                  <input type="checkbox" id="confirm-delivery-check" class="checkbox-input">
+                  <span class="checkbox-custom" aria-hidden="true"></span>
+                  <span class="checkbox-text">
+                    <strong>El cliente recibió los artículos y confirma la entrega</strong>
+                    <small>Todos los productos fueron verificados físicamente en mostrador de depósito.</small>
+                  </span>
+                </label>
+
+                <p id="screen-3-validation-hint" class="action-hint">
+                  Marque todos los artículos preparados y confirme la entrega al cliente.
+                </p>
+
+                <button type="button" id="btn-register-delivery" class="btn btn-primary btn-block" disabled>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                    <line x1="12" y1="22.08" x2="12" y2="12"/>
+                  </svg>
+                  <span>Registrar Salida y actualizar existencias</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vista 3B: Confirmación exitosa de entrega y stock actualizado -->
+        <div id="delivery-success-view" hidden>
+          <div class="card ticket-card success-card">
+            <div class="ticket-brand-banner">
+              <div class="ticket-store-info">
+                <span class="ticket-store-name">FERRETERÍA SUCRE S.R.L.</span>
+                <span class="ticket-store-loc">Constancia de Entrega &middot; Sucre, Bolivia</span>
+              </div>
+              <div class="ticket-stamp is-delivered is-stamping">ENTREGADO</div>
+            </div>
+
+            <hr class="ticket-divider">
+
+            <div class="success-banner">
+              <div class="success-icon-circle is-animated" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline class="check-draw-path" points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div>
+                <span class="status-pill status-pill-delivered">Estado: Entregada</span>
+                <h2 class="success-title">Salida Registrada y Stock Actualizado</h2>
+                <p id="success-meta-line" class="success-subtitle">Venta VTA-0001 completada satisfactoriamente.</p>
+              </div>
+            </div>
+
+            <div class="success-details-grid">
+              <div class="info-cell">
+                <span class="meta-label">N° de Venta</span>
+                <strong id="success-sale-number" class="mono-code">-</strong>
+              </div>
+              <div class="info-cell">
+                <span class="meta-label">Cliente</span>
+                <strong id="success-customer-name">-</strong>
+              </div>
+              <div class="info-cell">
+                <span class="meta-label">Fecha y Hora</span>
+                <strong id="success-datetime">-</strong>
+              </div>
+              <div class="info-cell">
+                <span class="meta-label">Importe Total</span>
+                <strong id="success-total" class="mono-code">Bs 0.00</strong>
+              </div>
+            </div>
+
+            <hr class="ticket-divider">
+
+            <h3 class="section-subheading">Resumen de inventario actualizado</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th class="text-center">Descuento aplicado</th>
+                    <th class="text-center">Stock Actual</th>
+                  </tr>
+                </thead>
+                <tbody id="success-stock-tbody">
+                  <!-- Renderizado por app.js -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="success-actions">
+              <button type="button" id="btn-new-sale" class="btn btn-primary btn-lg">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"/>
+                  <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                <span>Iniciar Nueva Venta</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- =========================================================
+         PANEL DESLIZABLE (DRAWER / MODAL): HISTORIAL Y STOCK ACTUAL
+         ========================================================= -->
+    <div id="history-modal" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="history-modal-title" hidden>
+      <div class="drawer-panel">
+        <div class="modal-header">
+          <div>
+            <h2 id="history-modal-title" class="modal-title">Historial de Ventas y Stock Actual</h2>
+            <p class="modal-subtitle">Datos persistentes en este navegador (localStorage)</p>
+          </div>
+          <button type="button" id="btn-close-history" class="btn-icon-close" aria-label="Cerrar panel">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-tabs" role="tablist">
+          <button type="button" class="tab-btn is-active" id="tab-btn-history" role="tab" aria-selected="true" aria-controls="tab-panel-history">
+            Historial de Ventas (<span id="tab-history-count">0</span>)
+          </button>
+          <button type="button" class="tab-btn" id="tab-btn-stock" role="tab" aria-selected="false" aria-controls="tab-panel-stock">
+            Stock Actual (8 productos)
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Panel 1: Historial de ventas -->
+          <div id="tab-panel-history" role="tabpanel" aria-labelledby="tab-btn-history">
+            <div class="history-kpi-row">
+              <div class="kpi-box">
+                <span class="meta-label">Ventas entregadas</span>
+                <strong id="kpi-total-sales">0</strong>
+              </div>
+              <div class="kpi-box">
+                <span class="meta-label">Ingresos acumulados</span>
+                <strong id="kpi-total-revenue" class="mono-code">Bs 0.00</strong>
+              </div>
+            </div>
+
+            <div id="history-list" class="history-list">
+              <!-- Renderizado por app.js -->
+            </div>
+
+            <div id="history-empty" class="empty-state">
+              <p>Aún no se han registrado ventas entregadas.</p>
+            </div>
+          </div>
+
+          <!-- Panel 2: Stock actual -->
+          <div id="tab-panel-stock" role="tabpanel" aria-labelledby="tab-btn-stock" hidden>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Producto</th>
+                    <th class="text-right">Precio Unit.</th>
+                    <th class="text-center">Stock Actual</th>
+                    <th class="text-center">Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="modal-stock-tbody">
+                  <!-- Renderizado por app.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="reset-zone">
+            <button type="button" id="btn-request-reset" class="btn-text-danger">
+              Restablecer datos de prueba
+            </button>
+            <div id="reset-confirm-group" class="reset-confirm-group" hidden>
+              <span>¿Restablecer stock e historial?</span>
+              <button type="button" id="btn-confirm-reset" class="btn btn-danger btn-sm">Sí, restablecer</button>
+              <button type="button" id="btn-cancel-reset" class="btn btn-secondary btn-sm">Cancelar</button>
+            </div>
+          </div>
+          <button type="button" id="btn-close-history-footer" class="btn btn-secondary">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pie de página institucional requerido -->
+    <footer class="app-footer" role="contentinfo">
+      <div class="footer-inner">
+        <p><strong>Proyecto:</strong> Sistema de ventas y entregas de una ferretería (Sucre) &mdash; Análisis y Diseño de Sistemas I</p>
+        <p><strong>Integrantes:</strong> Eddy Casilla Callancho, Pablo Alejandro Alba Lopez, Erik Samuel Delgado Luna</p>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
